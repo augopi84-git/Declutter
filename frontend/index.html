@@ -1,0 +1,192 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#f5f5f0" />
+    <title>Declutter — Find duplicate files</title>
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <main class="app-shell">
+      <header class="topbar">
+        <a class="brand" href="#" aria-label="Declutter home">
+          <span class="brand-mark" aria-hidden="true">d</span>
+          <span>declutter</span>
+        </a>
+        <nav class="page-nav" aria-label="Main navigation">
+          <button class="page-tab" type="button" data-page="files" aria-current="page">File cleanup</button>
+          <button class="page-tab" type="button" data-page="history">Space history</button>
+        </nav>
+        <span class="privacy-note"><span class="privacy-dot"></span> Your files stay on this device</span>
+      </header>
+
+      <div id="finder-page">
+      <section class="intro">
+        <p class="eyebrow">A calmer file system</p>
+        <h1>Make room for<br /><span>what matters.</span></h1>
+        <p class="lede">Find exact duplicate files across folders and drives. You decide what stays.</p>
+      </section>
+
+      <section class="scan-panel" aria-labelledby="scan-title">
+        <div class="panel-heading">
+          <div>
+            <p class="eyebrow">01 / Choose locations</p>
+            <h2 id="scan-title">Where should we look?</h2>
+          </div>
+          <span class="local-badge">LOCAL SCAN</span>
+        </div>
+        <p class="helper">Choose folders on your computer, external SSD, or SD card. Removable drives must be mounted first.</p>
+        <div class="folder-list" id="folder-list" aria-live="polite">
+          <div class="empty-folders" id="empty-folders">
+            <span class="folder-icon" aria-hidden="true">↗</span>
+            <span>No folders added yet</span>
+          </div>
+        </div>
+        <div class="scan-actions">
+          <button class="button button-secondary" id="choose-folders">＋ Add folders</button>
+          <button class="button button-primary" id="scan-button" disabled>
+            <span id="scan-button-label">Scan for duplicates</span><span aria-hidden="true">→</span>
+          </button>
+        </div>
+        <div class="scan-control-bar" id="scan-control-bar" hidden>
+          <div class="scan-progress-copy">
+            <strong id="scan-progress-label">Finding files…</strong>
+            <span>Processed in batches so you can pause or stop a long scan.</span>
+          </div>
+          <div class="scan-control-actions">
+            <button class="button button-secondary" id="pause-scan" type="button">Pause scan</button>
+            <button class="button button-danger" id="cancel-scan" type="button">Cancel scan</button>
+          </div>
+        </div>
+        <p class="scan-status" id="scan-status" role="status" aria-live="polite"></p>
+      </section>
+
+      <section class="results" id="results" hidden aria-labelledby="results-title">
+        <div class="results-heading">
+          <div>
+            <p class="eyebrow">02 / Review matches</p>
+            <h2 id="results-title">Your duplicate files</h2>
+          </div>
+          <div class="result-count" id="result-count"></div>
+        </div>
+        <p class="helper results-helper">Each group contains files with identical contents, regardless of filename or copy date. Pick the folder and copy you want to keep; selected copies will go to Trash only after confirmation.</p>
+        <div id="issues" class="issues" hidden></div>
+        <div id="duplicate-groups" class="duplicate-groups"></div>
+        <div class="no-duplicates" id="no-duplicates" hidden>
+          <span class="no-duplicates-mark" aria-hidden="true">✓</span>
+          <h3>Nothing to tidy up.</h3>
+          <p>We checked <span id="scanned-count">0</span> files and found no exact duplicates.</p>
+        </div>
+        <div class="cleanup-bar" id="cleanup-bar" hidden>
+          <span id="cleanup-count">0 copies selected</span>
+          <button class="button button-danger" id="trash-button">Move selected to Trash <span aria-hidden="true">→</span></button>
+        </div>
+      </section>
+
+      <section class="scan-panel housekeeping-panel" aria-labelledby="housekeeping-title">
+        <div class="panel-heading">
+          <div>
+            <p class="eyebrow">03 / Review space candidates</p>
+            <h2 id="housekeeping-title">Caches, backups &amp; downloads</h2>
+          </div>
+          <span class="local-badge">REVIEW FIRST</span>
+        </div>
+        <p class="helper">Checks standard Antigravity cache/backup locations and the default npm cache. Add folders to find installer and archive files. Candidates are never selected automatically; review each item before moving it to Trash.</p>
+        <div class="housekeeping-folders" id="housekeeping-folders"></div>
+        <div class="scan-actions housekeeping-actions">
+          <button class="button button-secondary" id="add-housekeeping-folders">＋ Add folders for installer scan</button>
+          <button class="button button-primary" id="scan-housekeeping">Find candidates <span aria-hidden="true">→</span></button>
+        </div>
+        <p class="scan-status" id="housekeeping-status" role="status" aria-live="polite"></p>
+        <div class="housekeeping-results" id="housekeeping-results" hidden>
+          <div class="housekeeping-summary" id="housekeeping-summary"></div>
+          <div id="housekeeping-issues" class="issues" hidden></div>
+          <div id="housekeeping-candidates" class="housekeeping-candidates"></div>
+          <div class="no-duplicates" id="no-housekeeping-candidates" hidden>
+            <span class="no-duplicates-mark" aria-hidden="true">✓</span>
+            <h3>No candidates found.</h3>
+            <p>No matching caches, backups, or installers were found in the selected locations.</p>
+          </div>
+          <div class="cleanup-bar" id="housekeeping-cleanup-bar" hidden>
+            <span id="housekeeping-selection-count">0 items selected</span>
+            <p class="housekeeping-action-status" id="housekeeping-action-status" role="status" aria-live="polite" hidden></p>
+            <button class="button button-danger" id="housekeeping-trash-button">Move selected to Trash <span aria-hidden="true">→</span></button>
+          </div>
+        </div>
+      </section>
+      </div>
+
+      <section class="history-page" id="history-page" hidden aria-labelledby="history-title">
+        <div class="intro">
+          <p class="eyebrow">Your cleanup activity</p>
+          <h1 id="history-title">Space, <span>accounted for.</span></h1>
+          <p class="lede">A private history of files moved to Trash on this device.</p>
+        </div>
+        <p class="history-note">These totals are the size moved to Trash, not guaranteed free disk space. Space is reclaimed only after you empty the system Trash/Recycle Bin.</p>
+        <div class="history-stats" aria-live="polite">
+          <article class="history-stat">
+            <span class="history-stat-label">Total moved to Trash</span>
+            <strong id="history-total-size">—</strong>
+          </article>
+          <article class="history-stat">
+            <span class="history-stat-label">Items moved</span>
+            <strong id="history-total-items">—</strong>
+          </article>
+          <article class="history-stat">
+            <span class="history-stat-label">Latest activity</span>
+            <strong id="history-latest">—</strong>
+          </article>
+        </div>
+        <section class="history-panel" aria-labelledby="history-chart-title">
+          <div class="history-panel-heading">
+            <div>
+              <p class="eyebrow">Summary</p>
+              <h2 id="history-chart-title">Space moved to Trash</h2>
+            </div>
+            <div class="chart-controls" role="group" aria-label="Chart time period">
+              <button type="button" data-period="day">Day</button>
+              <button type="button" data-period="month" aria-pressed="true">Month</button>
+              <button type="button" data-period="year">Year</button>
+            </div>
+          </div>
+          <div id="history-chart" class="history-chart" role="img" aria-label="Cleanup activity chart"></div>
+          <p id="history-empty" class="history-empty" hidden>No cleanup has been recorded yet.</p>
+        </section>
+        <section class="history-panel activity-panel" aria-labelledby="activity-title">
+          <div class="history-panel-heading">
+            <div>
+              <p class="eyebrow">Local activity log</p>
+              <h2 id="activity-title">Recent activity</h2>
+            </div>
+          </div>
+          <div class="activity-table-wrap">
+            <table class="activity-table">
+              <thead>
+                <tr><th scope="col">Date &amp; time</th><th scope="col">Action</th><th scope="col">Items</th><th scope="col">Space moved</th></tr>
+              </thead>
+              <tbody id="history-rows"></tbody>
+            </table>
+          </div>
+          <p id="history-load-error" class="history-error" role="alert" hidden></p>
+        </section>
+      </section>
+      <footer>
+        <span>Built for thoughtful file keeping.</span>
+        <span>Names can change. Exact contents don't.</span>
+      </footer>
+    </main>
+    <dialog class="confirmation-dialog" id="confirmation-dialog" aria-labelledby="confirmation-title" aria-describedby="confirmation-message">
+      <div class="confirmation-dialog-content">
+        <p class="eyebrow">Review before cleanup</p>
+        <h2 id="confirmation-title">Move selected items?</h2>
+        <p id="confirmation-message"></p>
+        <div class="confirmation-actions">
+          <button class="button button-secondary" id="confirmation-cancel" type="button">Keep items</button>
+          <button class="button button-danger" id="confirmation-confirm" type="button">Move to Trash</button>
+        </div>
+      </div>
+    </dialog>
+    <script type="module" src="./app.js"></script>
+  </body>
+</html>
