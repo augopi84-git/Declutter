@@ -37,7 +37,7 @@ npm run tauri build
 
 ## GitHub Releases
 
-Pushing a version tag such as `v0.1.0` triggers the GitHub Actions workflow to
+Pushing a version tag such as `v0.1.1` triggers the GitHub Actions workflow to
 build macOS and Windows installers and publish them as a GitHub Release:
 
 ```sh
