@@ -35,6 +35,22 @@ To package the desktop app:
 npm run tauri build
 ```
 
+## GitHub Releases
+
+Pushing a version tag such as `v0.1.0` triggers the GitHub Actions workflow to
+build macOS and Windows installers and publish them as a GitHub Release:
+
+```sh
+git tag v0.1.0
+git push origin v0.1.0
+```
+
+Keep the versions in `package.json`, `package-lock.json`,
+`src-tauri/Cargo.toml`, and `src-tauri/tauri.conf.json` synchronized before
+releasing. The workflow currently creates unsigned installers; macOS
+notarization and Windows code signing require certificates and repository
+secrets that are not configured yet.
+
 ## Safe cleanup
 
 The app never removes files automatically. For each duplicate group, choose the
