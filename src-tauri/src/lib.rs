@@ -634,6 +634,8 @@ async fn scan_housekeeping(installable_roots: Vec<String>) -> HousekeepingResult
             }
         }
 
+        scan_ai_cache_roots(ai_cache_roots(), &mut seen, &mut result);
+
         scan_installable_roots(
             installable_roots.into_iter().map(PathBuf::from),
             &mut seen,
@@ -1047,6 +1049,132 @@ fn antigravity_data_roots() -> Vec<PathBuf> {
     }
 
     roots
+}
+
+struct AiCacheRoot {
+    path: PathBuf,
+    category: &'static str,
+    reason: &'static str,
+}
+
+fn scan_ai_cache_roots(
+    roots: Vec<AiCacheRoot>,
+    seen: &mut HashSet<PathBuf>,
+    result: &mut HousekeepingResult,
+) {
+    for root in roots {
+        if root.path.is_dir() {
+            add_cleanup_candidate(&root.path, root.category, root.reason, seen, result);
+        }
+    }
+}
+
+fn ai_cache_roots() -> Vec<AiCacheRoot> {
+    let home = user_home_dir();
+    let xdg_cache_home = env_path("XDG_CACHE_HOME");
+    let hf_home = env_path("HF_HOME");
+    let hf_hub_cache = [
+        "HF_HUB_CACHE",
+        "HUGGINGFACE_HUB_CACHE",
+        "TRANSFORMERS_CACHE",
+    ]
+    .into_iter()
+    .find_map(env_path);
+    let torch_home = env_path("TORCH_HOME");
+
+    let mut roots = huggingface_cache_paths(
+        home.as_deref(),
+        xdg_cache_home.as_deref(),
+        hf_home.as_deref(),
+        hf_hub_cache,
+    )
+    .into_iter()
+    .map(|path| AiCacheRoot {
+        path,
+        category: "Hugging Face model cache",
+        reason: "Cached models or datasets may need to be downloaded again and will not be available offline after removal. Close AI tools before cleanup.",
+    })
+    .collect::<Vec<_>>();
+
+    roots.extend(
+        pytorch_hub_cache_paths(home.as_deref(), xdg_cache_home.as_deref(), torch_home.as_deref())
+            .into_iter()
+            .map(|path| AiCacheRoot {
+                path,
+                category: "PyTorch Hub cache",
+                reason: "Downloaded model code and weights may need to be downloaded again. Close Python and AI tools before cleanup.",
+            }),
+    );
+    roots.extend(
+        whisper_cache_paths(home.as_deref(), xdg_cache_home.as_deref())
+            .into_iter()
+            .map(|path| AiCacheRoot {
+                path,
+                category: "Whisper model cache",
+                reason: "Whisper model weights will need to be downloaded again and will not be available offline after removal. Close transcription tools before cleanup.",
+            }),
+    );
+    roots
+}
+
+fn env_path(name: &str) -> Option<PathBuf> {
+    path_from_env_value(std::env::var_os(name))
+}
+
+fn path_from_env_value(value: Option<std::ffi::OsString>) -> Option<PathBuf> {
+    value.filter(|value| !value.is_empty()).map(PathBuf::from)
+}
+
+#[cfg(target_os = "windows")]
+fn user_home_dir() -> Option<PathBuf> {
+    env_path("USERPROFILE").or_else(|| env_path("HOME"))
+}
+
+#[cfg(not(target_os = "windows"))]
+fn user_home_dir() -> Option<PathBuf> {
+    env_path("HOME")
+}
+
+fn huggingface_cache_paths(
+    home: Option<&Path>,
+    xdg_cache_home: Option<&Path>,
+    hf_home: Option<&Path>,
+    hf_hub_cache: Option<PathBuf>,
+) -> Vec<PathBuf> {
+    if let Some(hf_hub_cache) = hf_hub_cache {
+        return vec![hf_hub_cache];
+    }
+    if let Some(hf_home) = hf_home {
+        return vec![hf_home.join("hub")];
+    }
+    if let Some(xdg_cache_home) = xdg_cache_home {
+        return vec![xdg_cache_home.join("huggingface").join("hub")];
+    }
+    home.map(|home| vec![home.join(".cache/huggingface/hub")])
+        .unwrap_or_default()
+}
+
+fn pytorch_hub_cache_paths(
+    home: Option<&Path>,
+    xdg_cache_home: Option<&Path>,
+    torch_home: Option<&Path>,
+) -> Vec<PathBuf> {
+    if let Some(torch_home) = torch_home {
+        return vec![torch_home.join("hub")];
+    }
+    if let Some(xdg_cache_home) = xdg_cache_home {
+        return vec![xdg_cache_home.join("torch").join("hub")];
+    }
+    home.map(|home| vec![home.join(".cache/torch/hub")])
+        .unwrap_or_default()
+}
+
+fn whisper_cache_paths(home: Option<&Path>, xdg_cache_home: Option<&Path>) -> Vec<PathBuf> {
+    if let Some(xdg_cache_home) = xdg_cache_home {
+        return vec![xdg_cache_home.join("whisper")];
+    }
+    home.map(|home| vec![home.join(".cache/whisper")])
+        .unwrap_or_default()
 }
 
 fn npm_cache_paths() -> Vec<PathBuf> {
@@ -1755,6 +1883,87 @@ mod tests {
         assert!(is_installable(Path::new("/Downloads/App.DMG")));
         assert!(is_installable(Path::new("/Downloads/source.tar.gz")));
         assert!(!is_installable(Path::new("/Downloads/readme.txt")));
+    }
+
+    #[test]
+    fn resolves_ai_cache_defaults_and_environment_overrides() {
+        let home = Path::new("/home/example");
+        let xdg = Path::new("/mnt/cache");
+        let hf_home = Path::new("/mnt/huggingface");
+        let torch_home = Path::new("/mnt/torch");
+
+        assert_eq!(
+            huggingface_cache_paths(Some(home), Some(xdg), Some(hf_home), None),
+            vec![hf_home.join("hub")]
+        );
+        assert_eq!(
+            huggingface_cache_paths(Some(home), Some(xdg), None, None),
+            vec![xdg.join("huggingface/hub")]
+        );
+        assert_eq!(
+            huggingface_cache_paths(Some(home), None, None, None),
+            vec![home.join(".cache/huggingface/hub")]
+        );
+        assert_eq!(
+            huggingface_cache_paths(
+                Some(home),
+                Some(xdg),
+                Some(hf_home),
+                Some(PathBuf::from("/mnt/custom-hf-cache")),
+            ),
+            vec![PathBuf::from("/mnt/custom-hf-cache")]
+        );
+        assert_eq!(
+            pytorch_hub_cache_paths(Some(home), Some(xdg), Some(torch_home)),
+            vec![torch_home.join("hub")]
+        );
+        assert_eq!(
+            pytorch_hub_cache_paths(Some(home), Some(xdg), None),
+            vec![xdg.join("torch/hub")]
+        );
+        assert_eq!(
+            pytorch_hub_cache_paths(Some(home), None, None),
+            vec![home.join(".cache/torch/hub")]
+        );
+        assert_eq!(
+            whisper_cache_paths(Some(home), Some(xdg)),
+            vec![xdg.join("whisper")]
+        );
+        assert_eq!(
+            whisper_cache_paths(Some(home), None),
+            vec![home.join(".cache/whisper")]
+        );
+        assert_eq!(path_from_env_value(Some(std::ffi::OsString::new())), None);
+    }
+
+    #[test]
+    fn scans_ai_cache_roots_as_reviewable_candidates() {
+        let temp = tempfile::tempdir().unwrap();
+        let cache = temp.path().join("hub");
+        fs::create_dir_all(&cache).unwrap();
+        fs::write(cache.join("model.bin"), b"cached model").unwrap();
+        let mut result = HousekeepingResult {
+            candidates: Vec::new(),
+            issues: Vec::new(),
+        };
+
+        scan_ai_cache_roots(
+            vec![AiCacheRoot {
+                path: cache,
+                category: "Hugging Face model cache",
+                reason: "Cached models may need downloading again.",
+            }],
+            &mut HashSet::new(),
+            &mut result,
+        );
+
+        assert_eq!(result.candidates.len(), 1);
+        assert_eq!(result.candidates[0].category, "Hugging Face model cache");
+        assert_eq!(
+            result.candidates[0].reason,
+            "Cached models may need downloading again."
+        );
+        assert!(result.candidates[0].is_directory);
     }
 
     #[test]

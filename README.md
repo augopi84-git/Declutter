@@ -8,7 +8,7 @@ interface. Scans run on your device; Declutter does not upload your files.
 
 | Detail | Information |
 | --- | --- |
-| Current version | 0.1.3 |
+| Current version | 0.1.4 |
 | Supported desktop systems | Windows x64 and macOS (Apple Silicon build) |
 | Current public installers | Windows x64 `.exe` and `.msi` |
 | macOS release status | No signed macOS installer is currently published |
@@ -23,7 +23,7 @@ interface. Scans run on your device; Declutter does not upload your files.
 | Folder and drive scans | Scans folders you choose, including mounted external drives and SD cards. |
 | Scan controls | Shows progress and lets you pause, resume, or cancel long scans; cancelled scans retain labeled partial results. |
 | Review before cleanup | Lets you choose which copy to keep and which duplicates to move to the system Trash or Recycle Bin. |
-| Space cleanup review | Finds selected cache/backup locations and installer/archive candidates. Candidates start unchecked and require your review. |
+| AI and app storage review | Finds recognized Antigravity, Hugging Face, PyTorch Hub, Whisper, and npm caches, Antigravity backups, and installer/archive candidates. Candidates start unchecked and require your review. |
 | Ollama model cleanup | Lists models from the local Ollama service. Deleting a model is permanent, not a Trash operation. |
 | Space history | Summarizes successful moves by day, month, and year. History is stored locally and does not include file paths. |
 | Permission guidance | Explains access problems and provides operating-system guidance without relaunching as administrator or bypassing protections. |
@@ -40,8 +40,8 @@ unreadable files or folders in the results.
 The [latest GitHub release](https://github.com/augopi84-git/Declutter/releases/latest)
 contains two Windows installers:
 
-1. Download `Declutter_0.1.3_x64-setup.exe` for the standard setup installer,
-   or `Declutter_0.1.3_x64_en-US.msi` for an MSI-based install.
+1. Download `Declutter_0.1.4_x64-setup.exe` for the standard setup installer,
+   or `Declutter_0.1.4_x64_en-US.msi` for an MSI-based install.
 2. Open the downloaded installer and follow its prompts.
 3. Launch **Declutter** from the Start menu.
 4. Add the folders you want to scan. Mount external drives before selecting
@@ -52,7 +52,7 @@ warning for the installer.
 
 ### macOS
 
-A macOS installer is **not included** in release v0.1.3. The older v0.1.2 DMG
+A macOS installer is **not included** in release v0.1.4. The older v0.1.2 DMG
 was not signed or notarized and may be reported by macOS as damaged; it is not
 recommended for installation. A macOS release will be added after Apple
 Developer ID signing and notarization are configured.
@@ -112,8 +112,8 @@ Pushing to `main` or `master` builds platform artifacts in GitHub Actions.
 Pushing a version tag publishes a GitHub Release:
 
 ```sh
-git tag v0.1.4
-git push origin v0.1.4
+git tag v0.1.5
+git push origin v0.1.5
 ```
 
 Before tagging, synchronize the versions in `package.json`,
@@ -145,13 +145,20 @@ folder and copy to keep, review which copies are selected, then confirm moving
 the selected copies to the operating system's Trash/Recycle Bin. Check the
 result before emptying the system trash.
 
-The space-cleanup review checks standard Antigravity cache and backup
-directories, the default npm content cache (and a cache path set through
-`npm_config_cache`), plus installer/archive file types in folders you select.
-All candidates start unchecked. Cache folders may be recreated, npm cache
-removal can affect offline installs, and Antigravity backups may contain
-recoverable work; review the path, reason, and size before choosing anything.
-Installers are only identified as candidates, not as known-unused files.
+The AI and app storage review checks standard Antigravity cache and backup
+directories; Hugging Face Hub, PyTorch Hub, and Whisper model caches; the
+default npm content cache (and a cache path set through `npm_config_cache`);
+and installer/archive file types in folders you select. Hugging Face and
+PyTorch cache locations respect their supported environment overrides, such as
+`HF_HUB_CACHE`, `HF_HOME`, and `TORCH_HOME`. The Hugging Face scan targets its
+Hub cache, not the broader `HF_HOME` directory that may contain credentials.
+All candidates start unchecked and selected folders move to Trash only after
+review and confirmation. Cached models may need to be downloaded again and may
+not be available offline after removal. npm cache removal can affect offline
+installs, and Antigravity backups may contain recoverable work; review each
+path, reason, and size before choosing anything. Installers are only identified
+as candidates, not as known-unused files. This is separate from Ollama model
+management, which permanently deletes models through Ollama.
 Ollama model cleanup lists models from the local Ollama service. Deleting a
 selected model is permanent and uses Ollama's local API; it does not move the
 model to Trash. Ollama must be running on the same device.

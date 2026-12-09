@@ -91,7 +91,7 @@ function renderHousekeepingFolders() {
     remove.type = 'button';
     remove.textContent = '×';
     remove.disabled = state.busy;
-    remove.setAttribute('aria-label', `Remove ${path} from installer scan`);
+    remove.setAttribute('aria-label', `Remove ${path} from cleanup scan`);
     remove.addEventListener('click', () => {
       state.housekeepingFolders = state.housekeepingFolders.filter((folder) => folder !== path);
       renderHousekeepingFolders();
@@ -850,7 +850,7 @@ $('#scan-housekeeping').addEventListener('click', async () => {
   renderFolders();
   renderHousekeepingFolders();
   $('#scan-housekeeping').textContent = 'Scanning…';
-  $('#housekeeping-status').textContent = 'Checking recognized app caches, backups, npm cache, and selected folders.';
+  $('#housekeeping-status').textContent = 'Checking recognized AI and app caches, backups, npm cache, and selected folders.';
   $('#housekeeping-results').hidden = true;
   try {
     const result = await invoke('scan_housekeeping', {

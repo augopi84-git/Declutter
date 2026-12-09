@@ -89,14 +89,14 @@
         <div class="panel-heading">
           <div>
             <p class="eyebrow">03 / Review space candidates</p>
-            <h2 id="housekeeping-title">Caches, backups &amp; downloads</h2>
+            <h2 id="housekeeping-title">AI &amp; app storage review</h2>
           </div>
           <span class="local-badge">REVIEW FIRST</span>
         </div>
-        <p class="helper">Checks standard Antigravity cache/backup locations and the default npm cache. Add folders to find installer and archive files. Candidates are never selected automatically; review each item before moving it to Trash.</p>
+        <p class="helper">Checks recognized Antigravity, Hugging Face, PyTorch Hub, Whisper, and npm cache locations, plus Antigravity backups. Cached models may need to be downloaded again and may be unavailable offline after cleanup. Add folders to find installers and archives. Candidates start unchecked and move to Trash only after your review and confirmation.</p>
         <div class="housekeeping-folders" id="housekeeping-folders"></div>
         <div class="scan-actions housekeeping-actions">
-          <button class="button button-secondary" id="add-housekeeping-folders">＋ Add folders for installer scan</button>
+          <button class="button button-secondary" id="add-housekeeping-folders">＋ Add folders to scan</button>
           <button class="button button-primary" id="scan-housekeeping">Find candidates <span aria-hidden="true">→</span></button>
         </div>
         <p class="scan-status" id="housekeeping-status" role="status" aria-live="polite"></p>
@@ -107,7 +107,7 @@
           <div class="no-duplicates" id="no-housekeeping-candidates" hidden>
             <span class="no-duplicates-mark" aria-hidden="true">✓</span>
             <h3>No candidates found.</h3>
-            <p>No matching caches, backups, or installers were found in the selected locations.</p>
+            <p>No recognized caches, backups, or installers were found in the supported locations.</p>
           </div>
           <div class="cleanup-bar" id="housekeeping-cleanup-bar" hidden>
             <span id="housekeeping-selection-count">0 items selected</span>
