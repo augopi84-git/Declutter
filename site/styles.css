@@ -52,15 +52,11 @@ footer {
 }
 
 .brand-mark {
-  display: grid;
+  display: block;
   width: 30px;
   height: 30px;
-  place-items: center;
-  border-radius: 9px;
-  background: var(--green);
-  color: white;
-  font-family: Georgia, serif;
-  font-size: 21px;
+  border-radius: 6px;
+  object-fit: cover;
 }
 
 nav {

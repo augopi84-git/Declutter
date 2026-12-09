@@ -1,4 +1,3 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
-  <rect width="1024" height="1024" rx="230" fill="#2f624b"/>
-  <path d="M512 242c-188 0-317 135-317 322 0 179 119 306 288 306 96 0 168-40 211-113v100h157V254H694v88c-45-64-109-100-182-100zm19 159c103 0 174 73 174 180 0 104-71 177-174 177-102 0-173-73-173-177 0-107 71-180 173-180z" fill="#fbfbf7"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+  <image href="./icon.png" width="512" height="512"/>
 </svg>

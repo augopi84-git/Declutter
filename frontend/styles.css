@@ -18,7 +18,7 @@ button { font: inherit; }
 .app-shell { width: min(940px, calc(100% - 72px)); margin: 0 auto; }
 .topbar { height: 78px; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--line); }
 .brand { display: flex; gap: 10px; align-items: center; text-decoration: none; color: var(--ink); font-size: 17px; font-weight: 700; letter-spacing: -.5px; }
-.brand-mark { display: grid; place-items: center; width: 29px; height: 29px; border-radius: 9px 9px 9px 3px; background: var(--green); color: white; font-family: Georgia, serif; font-size: 19px; }
+.brand-mark { display: block; width: 29px; height: 29px; border-radius: 6px; object-fit: cover; }
 .page-nav { display: flex; gap: 4px; }
 .page-tab { padding: 8px 11px; border: 0; border-radius: 5px; background: transparent; color: #788078; cursor: pointer; font-size: 11px; }
 .page-tab[aria-current="page"] { background: #e9eee6; color: var(--green-dark); font-weight: 600; }

@@ -48,9 +48,13 @@ git push origin v0.1.2
 
 Keep the versions in `package.json`, `package-lock.json`,
 `src-tauri/Cargo.toml`, and `src-tauri/tauri.conf.json` synchronized before
-releasing. The workflow currently creates unsigned installers; macOS
-notarization and Windows code signing require certificates and repository
-secrets that are not configured yet.
+releasing. A tagged macOS release requires these GitHub Actions secrets:
+`APPLE_CERTIFICATE` (base64-encoded Developer ID Application `.p12`),
+`APPLE_CERTIFICATE_PASSWORD`, `APPLE_ID`, `APPLE_PASSWORD` (an app-specific
+password), `APPLE_TEAM_ID`, and `KEYCHAIN_PASSWORD`. The workflow signs and
+notarizes macOS releases and fails tagged builds if these secrets are missing.
+Branch builds remain unsigned for testing. Windows code signing is not
+configured.
 
 ## Website and search indexing
 
