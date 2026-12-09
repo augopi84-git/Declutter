@@ -1,62 +1,131 @@
 # Declutter
 
-A local-first desktop duplicate-file finder built with a Rust scanning core and
-a Tauri UI. The initial target is Windows and macOS. Select any mounted folder
-to scan it, including folders on external SSDs and SD cards.
+Declutter is a local-first desktop app for finding duplicate files and
+reviewing cleanup candidates. It uses a Rust scanning core with a Tauri
+interface. Scans run on your device; Declutter does not upload your files.
 
-## What it considers a duplicate
+## Application details
 
-Files are grouped by their contents, not their names or timestamps. File size is
-used to avoid hashing files that cannot have a match, and BLAKE3 hashes identify
-candidate matches. Name, size, modified time, and location are displayed as
-supporting metadata. Names and copy times do not affect matching.
+| Detail | Information |
+| --- | --- |
+| Current version | 0.1.3 |
+| Supported desktop systems | Windows x64 and macOS (Apple Silicon build) |
+| Current public installers | Windows x64 `.exe` and `.msi` |
+| macOS release status | No signed macOS installer is currently published |
+| Linux and mobile | Installers are not currently provided |
+| File safety | Cleanup actions require review and confirmation; files are not silently deleted |
 
-The scanner does not follow directory symlinks. Unreadable files and folders are
-reported in scan results instead of being silently ignored.
-Long duplicate scans can be paused, resumed, or cancelled. The scan reports
-progress in batches of 128 files, checks for pause/cancel between entries, and
-checks during streamed file hashing so large files remain interruptible.
-Cancelling keeps and labels any matches found so far as partial results.
+## Features
 
-## Run locally
+| Feature | What it does |
+| --- | --- |
+| Exact duplicate finder | Compares file contents with BLAKE3 hashes, rather than relying on names or timestamps. |
+| Folder and drive scans | Scans folders you choose, including mounted external drives and SD cards. |
+| Scan controls | Shows progress and lets you pause, resume, or cancel long scans; cancelled scans retain labeled partial results. |
+| Review before cleanup | Lets you choose which copy to keep and which duplicates to move to the system Trash or Recycle Bin. |
+| Space cleanup review | Finds selected cache/backup locations and installer/archive candidates. Candidates start unchecked and require your review. |
+| Ollama model cleanup | Lists models from the local Ollama service. Deleting a model is permanent, not a Trash operation. |
+| Space history | Summarizes successful moves by day, month, and year. History is stored locally and does not include file paths. |
+| Permission guidance | Explains access problems and provides operating-system guidance without relaunching as administrator or bypassing protections. |
 
-Prerequisites: Rust, Node.js/npm, and the platform prerequisites for Tauri 2.
-See the [Tauri prerequisites](https://v2.tauri.app/start/prerequisites/) for
-Windows and macOS setup.
+Duplicate groups are based on file contents. File size is used to avoid hashing
+files that cannot match; names, modified times, and locations are supporting
+metadata only. The scanner does not follow directory symlinks and reports
+unreadable files or folders in the results.
 
-```sh
-npm install
-npm run tauri dev
-```
+## Install Declutter
 
-To package the desktop app:
+### Windows 10/11 (64-bit)
 
-```sh
-npm run tauri build
-```
+The [latest GitHub release](https://github.com/augopi84-git/Declutter/releases/latest)
+contains two Windows installers:
+
+1. Download `Declutter_0.1.3_x64-setup.exe` for the standard setup installer,
+   or `Declutter_0.1.3_x64_en-US.msi` for an MSI-based install.
+2. Open the downloaded installer and follow its prompts.
+3. Launch **Declutter** from the Start menu.
+4. Add the folders you want to scan. Mount external drives before selecting
+   them.
+
+Windows code signing is not configured, so Windows may display a publisher
+warning for the installer.
+
+### macOS
+
+A macOS installer is **not included** in release v0.1.3. The older v0.1.2 DMG
+was not signed or notarized and may be reported by macOS as damaged; it is not
+recommended for installation. A macOS release will be added after Apple
+Developer ID signing and notarization are configured.
+
+## Developer setup by device
+
+### Windows development setup
+
+1. Install Git, Node.js with npm, and Rust stable.
+2. Install the [Tauri Windows prerequisites](https://v2.tauri.app/start/prerequisites/#windows),
+   including Visual Studio C++ Build Tools and WebView2.
+3. Clone the repository and enter its folder:
+
+   ```sh
+   git clone https://github.com/augopi84-git/Declutter.git
+   cd Declutter
+   ```
+
+4. Install JavaScript dependencies and start the desktop app:
+
+   ```sh
+   npm ci
+   npm run tauri dev
+   ```
+
+5. To build Windows installers, run `npm run tauri build`. The installers are
+   written under `src-tauri/target/release/bundle/`.
+
+### macOS development setup
+
+1. Install Xcode Command Line Tools with `xcode-select --install`, plus Git,
+   Node.js with npm, and Rust stable.
+2. Check any additional requirements in the
+   [Tauri macOS prerequisites](https://v2.tauri.app/start/prerequisites/#macos).
+3. Clone the repository and enter its folder:
+
+   ```sh
+   git clone https://github.com/augopi84-git/Declutter.git
+   cd Declutter
+   ```
+
+4. Install JavaScript dependencies and start the desktop app:
+
+   ```sh
+   npm ci
+   npm run tauri dev
+   ```
+
+5. To build a local `.app` and DMG, run `npm run tauri build`. They are written
+   under `src-tauri/target/release/bundle/macos/` and `dmg/`. Without a
+   Developer ID certificate and notarization, the bundle remains
+   unsigned/unnotarized and may be rejected by Gatekeeper.
 
 ## GitHub Releases
 
-Pushing to `main` or `master` builds macOS and Windows installers in GitHub
-Actions and stores them as workflow artifacts for seven days. Pushing a version
-tag such as `v0.1.2` also publishes those installers as a GitHub Release:
+Pushing to `main` or `master` builds platform artifacts in GitHub Actions.
+Pushing a version tag publishes a GitHub Release:
 
 ```sh
-git tag v0.1.2
-git push origin v0.1.2
+git tag v0.1.4
+git push origin v0.1.4
 ```
 
-Keep the versions in `package.json`, `package-lock.json`,
-`src-tauri/Cargo.toml`, and `src-tauri/tauri.conf.json` synchronized before
-releasing. A tagged macOS release requires these GitHub Actions secrets:
+Before tagging, synchronize the versions in `package.json`,
+`package-lock.json`, `src-tauri/Cargo.toml`, and `src-tauri/tauri.conf.json`.
+Tagged releases contain Windows installers by default. To include a macOS
+installer, set the repository variable `APPLE_SIGNING_ENABLED` to `true` and
+configure the following GitHub Actions secrets:
 `APPLE_CERTIFICATE` (base64-encoded Developer ID Application `.p12`),
 `APPLE_CERTIFICATE_PASSWORD`, `APPLE_ID`, `APPLE_PASSWORD` (an app-specific
 password), `APPLE_TEAM_ID`, and `KEYCHAIN_PASSWORD`. The workflow signs and
-notarizes macOS releases when the repository variable
-`APPLE_SIGNING_ENABLED` is set to `true`; it fails the tagged build if that
-variable is enabled but any required secret is missing. Without that variable,
-tagged releases contain Windows installers only. Branch builds include unsigned
-artifacts for both platforms. Windows code signing is not configured.
+notarizes the macOS release and fails if signing is enabled but a required
+secret is missing. Windows code signing is not configured.
 
 ## Website and search indexing
 
