@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://augopi84-git.github.io/Declutter/sitemap.xml

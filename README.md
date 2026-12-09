@@ -51,6 +51,17 @@ releasing. The workflow currently creates unsigned installers; macOS
 notarization and Windows code signing require certificates and repository
 secrets that are not configured yet.
 
+## Website and search indexing
+
+The public landing page is built from `site/` and deployed to GitHub Pages by
+`.github/workflows/pages.yml` when changes are pushed to `main` or `master`.
+Enable GitHub Pages with **GitHub Actions** as the source in the repository's
+Pages settings. After deployment, the sitemap is available at
+`https://augopi84-git.github.io/Declutter/sitemap.xml`, and `robots.txt` points
+crawlers to it. Search engines may take time to discover and index the site;
+submitting the sitemap in Google Search Console or Bing Webmaster Tools can
+help.
+
 ## Safe cleanup
 
 The app never removes files automatically. For each duplicate group, choose the
