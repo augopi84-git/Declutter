@@ -39,11 +39,11 @@ npm run tauri build
 
 Pushing to `main` or `master` builds macOS and Windows installers in GitHub
 Actions and stores them as workflow artifacts for seven days. Pushing a version
-tag such as `v0.1.1` also publishes those installers as a GitHub Release:
+tag such as `v0.1.2` also publishes those installers as a GitHub Release:
 
 ```sh
-git tag v0.1.0
-git push origin v0.1.0
+git tag v0.1.2
+git push origin v0.1.2
 ```
 
 Keep the versions in `package.json`, `package-lock.json`,

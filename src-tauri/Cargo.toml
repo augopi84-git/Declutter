@@ -1,6 +1,6 @@
 [package]
 name = "declutter"
-version = "0.1.1"
+version = "0.1.2"
 description = "Local-first duplicate file finder"
 authors = ["you"]
 edition = "2021"
