@@ -52,9 +52,11 @@ releasing. A tagged macOS release requires these GitHub Actions secrets:
 `APPLE_CERTIFICATE` (base64-encoded Developer ID Application `.p12`),
 `APPLE_CERTIFICATE_PASSWORD`, `APPLE_ID`, `APPLE_PASSWORD` (an app-specific
 password), `APPLE_TEAM_ID`, and `KEYCHAIN_PASSWORD`. The workflow signs and
-notarizes macOS releases and fails tagged builds if these secrets are missing.
-Branch builds remain unsigned for testing. Windows code signing is not
-configured.
+notarizes macOS releases when the repository variable
+`APPLE_SIGNING_ENABLED` is set to `true`; it fails the tagged build if that
+variable is enabled but any required secret is missing. Without that variable,
+tagged releases contain Windows installers only. Branch builds include unsigned
+artifacts for both platforms. Windows code signing is not configured.
 
 ## Website and search indexing
 
