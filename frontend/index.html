@@ -114,6 +114,33 @@
             <button class="button button-danger" id="housekeeping-trash-button">Move selected to Trash <span aria-hidden="true">→</span></button>
           </div>
         </div>
+        <section class="ollama-cleanup" aria-labelledby="ollama-title">
+          <div class="panel-heading">
+            <div>
+              <p class="eyebrow">Local model management</p>
+              <h2 id="ollama-title">Ollama models</h2>
+            </div>
+            <span class="local-badge">OLLAMA</span>
+          </div>
+          <p class="helper">Review models installed in your local Ollama instance. Selected models are permanently deleted by Ollama, not moved to Trash. Ollama must be running on this device.</p>
+          <div class="scan-actions ollama-actions">
+            <button class="button button-secondary" id="scan-ollama-models" type="button">Find installed models</button>
+          </div>
+          <p class="scan-status" id="ollama-status" role="status" aria-live="polite"></p>
+          <div id="ollama-results" hidden>
+            <div class="housekeeping-summary" id="ollama-summary"></div>
+            <div class="housekeeping-candidates" id="ollama-model-list"></div>
+            <div class="no-duplicates" id="no-ollama-models" hidden>
+              <span class="no-duplicates-mark" aria-hidden="true">✓</span>
+              <h3>No Ollama models found.</h3>
+              <p>There are no models installed in the local Ollama instance.</p>
+            </div>
+            <div class="cleanup-bar" id="ollama-cleanup-bar" hidden>
+              <span id="ollama-selection-count">0 models selected</span>
+              <button class="button button-danger" id="delete-ollama-models" type="button">Delete selected models</button>
+            </div>
+          </div>
+        </section>
       </section>
       </div>
 

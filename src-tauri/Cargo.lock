@@ -793,6 +793,7 @@ name = "declutter"
 version = "0.1.1"
 dependencies = [
  "blake3",
+ "reqwest",
  "rfd",
  "serde",
  "serde_json",

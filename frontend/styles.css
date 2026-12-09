@@ -117,6 +117,13 @@ h2 { margin: 0; font-size: 19px; letter-spacing: -.35px; }
 .housekeeping-category { flex-shrink: 0; padding: 4px 7px; border-radius: 4px; background: #eff5ed; color: var(--green); font: 9px ui-monospace, SFMono-Regular, Menlo, monospace; }
 .housekeeping-reason { margin-top: 7px; color: #756d60; font-size: 10px; line-height: 1.5; }
 .housekeeping-meta { margin-top: 7px; color: #838b82; font: 10px ui-monospace, SFMono-Regular, Menlo, monospace; }
+.ollama-cleanup { margin-top: 26px; padding-top: 22px; border-top: 1px solid var(--line); }
+.ollama-cleanup .panel-heading { margin-bottom: 11px; }
+.ollama-cleanup .panel-heading h2 { margin: 0; font: 500 20px Georgia, serif; }
+.ollama-cleanup .eyebrow { margin-bottom: 7px; }
+.ollama-actions { justify-content: flex-start; }
+.ollama-model-row .housekeeping-candidate-title { white-space: normal; overflow-wrap: anywhere; }
+.ollama-cleanup .cleanup-bar { position: static; }
 .history-page { padding-bottom: 12px; }
 .history-note { margin: -17px 0 18px; padding: 12px 14px; border: 1px solid #e8dfcb; border-radius: 7px; background: #fbf7ed; color: #75684e; font-size: 11px; line-height: 1.55; }
 .history-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 14px; }

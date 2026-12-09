@@ -13,6 +13,7 @@ use walkdir::WalkDir;
 
 static HISTORY_LOCK: Mutex<()> = Mutex::new(());
 const SCAN_BATCH_SIZE: usize = 128;
+const OLLAMA_API_BASE: &str = "http://127.0.0.1:11434";
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum ScanStatus {
@@ -282,6 +283,44 @@ struct CleanupTrashResult {
     bytes_moved: u64,
     items_moved: usize,
     history_error: Option<String>,
+}
+
+#[derive(Debug, Deserialize, Serialize)]
+struct OllamaModel {
+    name: String,
+    size: u64,
+    digest: String,
+}
+
+#[derive(Debug, Deserialize)]
+struct OllamaTagsResponse {
+    models: Vec<OllamaModel>,
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct OllamaModelRequest {
+    name: String,
+    expected_digest: String,
+}
+
+#[derive(Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+struct OllamaModelFailure {
+    name: String,
+    message: String,
+}
+
+#[derive(Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+struct OllamaDeleteResult {
+    removed: Vec<String>,
+    failures: Vec<OllamaModelFailure>,
+}
+
+#[derive(Serialize)]
+struct OllamaDeleteBody<'a> {
+    model: &'a str,
 }
 
 #[derive(Debug, Deserialize, Serialize)]
@@ -616,6 +655,107 @@ async fn scan_housekeeping(installable_roots: Vec<String>) -> HousekeepingResult
             message: format!("The cleanup scan task failed: {error}"),
         }],
     })
+}
+
+async fn fetch_ollama_models(client: &reqwest::Client) -> Result<Vec<OllamaModel>, String> {
+    let response = client
+        .get(format!("{OLLAMA_API_BASE}/api/tags"))
+        .send()
+        .await
+        .map_err(|error| {
+            if error.is_connect() {
+                format!(
+                    "Could not connect to Ollama at {OLLAMA_API_BASE}. Start Ollama and try again."
+                )
+            } else {
+                format!("Could not list Ollama models: {error}")
+            }
+        })?
+        .error_for_status()
+        .map_err(|error| format!("Ollama could not list models: {error}"))?;
+
+    response
+        .json::<OllamaTagsResponse>()
+        .await
+        .map(|response| response.models)
+        .map_err(|error| format!("Ollama returned an invalid model list: {error}"))
+}
+
+fn validate_ollama_model_request<'a>(
+    installed_models: &'a [OllamaModel],
+    requested: &OllamaModelRequest,
+) -> Result<&'a OllamaModel, &'static str> {
+    let Some(installed) = installed_models
+        .iter()
+        .find(|model| model.name == requested.name)
+    else {
+        return Err("This model is no longer installed. Refresh the list and try again.");
+    };
+    if installed.digest != requested.expected_digest {
+        return Err("This model changed after it was listed. Refresh the list before deleting it.");
+    }
+    Ok(installed)
+}
+
+#[tauri::command]
+async fn list_ollama_models() -> Result<Vec<OllamaModel>, String> {
+    let client = reqwest::Client::builder()
+        .connect_timeout(std::time::Duration::from_secs(3))
+        .timeout(std::time::Duration::from_secs(10))
+        .build()
+        .map_err(|error| format!("Could not prepare the Ollama connection: {error}"))?;
+    fetch_ollama_models(&client).await
+}
+
+#[tauri::command]
+async fn delete_ollama_models(
+    models: Vec<OllamaModelRequest>,
+) -> Result<OllamaDeleteResult, String> {
+    let client = reqwest::Client::builder()
+        .connect_timeout(std::time::Duration::from_secs(3))
+        .timeout(std::time::Duration::from_secs(30))
+        .build()
+        .map_err(|error| format!("Could not prepare the Ollama connection: {error}"))?;
+    let installed_models = fetch_ollama_models(&client).await?;
+    let mut result = OllamaDeleteResult {
+        removed: Vec::new(),
+        failures: Vec::new(),
+    };
+    let mut seen = HashSet::new();
+
+    for requested in models {
+        if !seen.insert(requested.name.clone()) {
+            continue;
+        }
+        if let Err(message) = validate_ollama_model_request(&installed_models, &requested) {
+            result.failures.push(OllamaModelFailure {
+                name: requested.name,
+                message: message.into(),
+            });
+            continue;
+        }
+
+        let deletion = match client
+            .delete(format!("{OLLAMA_API_BASE}/api/delete"))
+            .json(&OllamaDeleteBody {
+                model: &requested.name,
+            })
+            .send()
+            .await
+        {
+            Ok(response) => response.error_for_status().map(|_| ()),
+            Err(error) => Err(error),
+        };
+        match deletion {
+            Ok(()) => result.removed.push(requested.name),
+            Err(error) => result.failures.push(OllamaModelFailure {
+                name: requested.name,
+                message: format!("Ollama could not delete this model: {error}"),
+            }),
+        }
+    }
+
+    Ok(result)
 }
 
 fn scan_installable_roots(
@@ -1415,6 +1555,8 @@ pub fn run() {
             move_to_trash,
             scan_housekeeping,
             move_housekeeping_to_trash,
+            list_ollama_models,
+            delete_ollama_models,
             load_activity_history,
             reveal_path,
             open_access_settings
@@ -1426,6 +1568,45 @@ pub fn run() {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn reads_ollama_model_metadata_from_tags_response() {
+        let response: OllamaTagsResponse = serde_json::from_str(
+            r#"{"models":[{"name":"llama3.2:latest","size":2019393189,"digest":"abc123","details":{"format":"gguf"}}]}"#,
+        )
+        .unwrap();
+
+        assert_eq!(response.models.len(), 1);
+        assert_eq!(response.models[0].name, "llama3.2:latest");
+        assert_eq!(response.models[0].size, 2_019_393_189);
+        assert_eq!(response.models[0].digest, "abc123");
+    }
+
+    #[test]
+    fn refuses_ollama_model_deletion_when_listing_is_stale() {
+        let installed = vec![OllamaModel {
+            name: "llama3.2:latest".into(),
+            size: 2_000,
+            digest: "current-digest".into(),
+        }];
+        let changed = OllamaModelRequest {
+            name: "llama3.2:latest".into(),
+            expected_digest: "old-digest".into(),
+        };
+        let missing = OllamaModelRequest {
+            name: "missing:latest".into(),
+            expected_digest: "old-digest".into(),
+        };
+
+        assert_eq!(
+            validate_ollama_model_request(&installed, &changed).unwrap_err(),
+            "This model changed after it was listed. Refresh the list before deleting it."
+        );
+        assert_eq!(
+            validate_ollama_model_request(&installed, &missing).unwrap_err(),
+            "This model is no longer installed. Refresh the list and try again."
+        );
+    }
 
     #[test]
     fn cancelling_a_paused_scan_releases_its_checkpoint() {

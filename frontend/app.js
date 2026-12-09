@@ -6,6 +6,8 @@ const state = {
   scannedFiles: 0,
   housekeepingFolders: [],
   housekeepingCandidates: [],
+  ollamaModels: [],
+  ollamaModelsLoaded: false,
   history: [],
   historyPeriod: 'month',
   scanPaused: false,
@@ -72,6 +74,7 @@ function renderFolders() {
     folderList.append(row);
   }
   scanButton.disabled = !invoke || state.folders.length === 0 || state.busy;
+  renderOllamaControls();
 }
 
 function renderHousekeepingFolders() {
@@ -98,6 +101,70 @@ function renderHousekeepingFolders() {
   }
   $('#add-housekeeping-folders').disabled = state.busy || !invoke;
   $('#scan-housekeeping').disabled = state.busy || !invoke;
+}
+
+function selectedOllamaModels() {
+  const models = new Map(state.ollamaModels.map((model) => [model.name, model]));
+  return [...document.querySelectorAll('.ollama-model-checkbox:checked')]
+    .map((checkbox) => models.get(checkbox.value))
+    .filter(Boolean);
+}
+
+function updateOllamaSelection() {
+  const selected = selectedOllamaModels();
+  const size = selected.reduce((total, model) => total + model.size, 0);
+  $('#ollama-selection-count').textContent =
+    `${selected.length} models selected · ${formatBytes(size)} listed size`;
+  $('#delete-ollama-models').disabled = state.busy || selected.length === 0 || !invoke;
+  document.querySelectorAll('.ollama-model-checkbox').forEach((checkbox) => {
+    checkbox.disabled = state.busy;
+  });
+}
+
+function renderOllamaControls() {
+  $('#scan-ollama-models').disabled = state.busy || !invoke;
+  updateOllamaSelection();
+}
+
+function renderOllamaModels() {
+  const container = $('#ollama-model-list');
+  container.replaceChildren();
+  $('#ollama-results').hidden = !state.ollamaModelsLoaded;
+  $('#no-ollama-models').hidden = state.ollamaModels.length > 0;
+  const totalSize = state.ollamaModels.reduce((total, model) => total + model.size, 0);
+  $('#ollama-summary').textContent =
+    `${state.ollamaModels.length} ${state.ollamaModels.length === 1 ? 'model' : 'models'} · ${formatBytes(totalSize)} listed size`;
+
+  for (const model of state.ollamaModels) {
+    const row = document.createElement('article');
+    row.className = 'housekeeping-candidate ollama-model-row';
+    const checkbox = document.createElement('input');
+    checkbox.type = 'checkbox';
+    checkbox.className = 'ollama-model-checkbox';
+    checkbox.value = model.name;
+    checkbox.setAttribute('aria-label', `Select Ollama model ${model.name} for permanent deletion`);
+    checkbox.addEventListener('change', updateOllamaSelection);
+
+    const content = document.createElement('div');
+    content.className = 'housekeeping-candidate-content';
+    const header = document.createElement('div');
+    header.className = 'housekeeping-candidate-header';
+    const title = document.createElement('span');
+    title.className = 'housekeeping-candidate-title';
+    title.textContent = model.name;
+    const category = document.createElement('span');
+    category.className = 'housekeeping-category';
+    category.textContent = formatBytes(model.size);
+    header.append(title, category);
+    const digest = document.createElement('div');
+    digest.className = 'housekeeping-meta';
+    digest.textContent = `Digest ${model.digest.slice(0, 12)}`;
+    content.append(header, digest);
+    row.append(checkbox, content);
+    container.append(row);
+  }
+  $('#ollama-cleanup-bar').hidden = state.ollamaModels.length === 0;
+  updateOllamaSelection();
 }
 
 function dateKey(date, period) {
@@ -802,6 +869,67 @@ $('#scan-housekeeping').addEventListener('click', async () => {
     renderFolders();
     renderHousekeepingFolders();
     updateHousekeepingSelection();
+  }
+});
+
+$('#scan-ollama-models').addEventListener('click', async () => {
+  if (state.busy) return;
+  state.busy = true;
+  $('#ollama-status').textContent = 'Connecting to the local Ollama service…';
+  $('#scan-ollama-models').textContent = 'Checking…';
+  renderFolders();
+  try {
+    state.ollamaModels = await invoke('list_ollama_models');
+    state.ollamaModelsLoaded = true;
+    renderOllamaModels();
+    $('#ollama-status').textContent = state.ollamaModels.length
+      ? `Found ${state.ollamaModels.length} installed ${state.ollamaModels.length === 1 ? 'model' : 'models'}.`
+      : 'No Ollama models found.';
+  } catch (error) {
+    $('#ollama-status').textContent = `${error}`;
+  } finally {
+    state.busy = false;
+    $('#scan-ollama-models').textContent = 'Find installed models';
+    renderFolders();
+  }
+});
+
+$('#delete-ollama-models').addEventListener('click', async () => {
+  const models = selectedOllamaModels();
+  if (state.busy || !models.length) return;
+  const listedSize = models.reduce((total, model) => total + model.size, 0);
+  const modelNames = models.slice(0, 4).map((model) => model.name).join(', ');
+  const additionalCount = models.length - Math.min(models.length, 4);
+  const additional = additionalCount ? `, and ${additionalCount} more` : '';
+  const confirmed = await confirmAction(
+    'Permanently delete selected Ollama models?',
+    `Delete ${models.length} selected model${models.length === 1 ? '' : 's'} (${modelNames}${additional}; ${formatBytes(listedSize)} listed size) from Ollama? This cannot be undone and does not go to Trash. Models can share stored layers, so the disk space reclaimed may differ.`,
+    'Delete permanently',
+  );
+  if (!confirmed) return;
+
+  state.busy = true;
+  $('#delete-ollama-models').textContent = 'Deleting…';
+  $('#ollama-status').textContent = `Deleting ${models.length} selected ${models.length === 1 ? 'model' : 'models'} through Ollama…`;
+  renderFolders();
+  try {
+    const result = await invoke('delete_ollama_models', {
+      models: models.map(({ name, digest }) => ({ name, expectedDigest: digest })),
+    });
+    const removed = new Set(result.removed);
+    state.ollamaModels = state.ollamaModels.filter((model) => !removed.has(model.name));
+    renderOllamaModels();
+    const failureText = result.failures.length
+      ? ` ${result.failures.map(({ name, message }) => `${name}: ${message}`).join(' ')}`
+      : '';
+    $('#ollama-status').textContent =
+      `Deleted ${result.removed.length} ${result.removed.length === 1 ? 'model' : 'models'} through Ollama.${failureText}`;
+  } catch (error) {
+    $('#ollama-status').textContent = `Could not delete the selected Ollama models: ${error}`;
+  } finally {
+    state.busy = false;
+    $('#delete-ollama-models').textContent = 'Delete selected models';
+    renderFolders();
   }
 });
 

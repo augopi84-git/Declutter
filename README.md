@@ -37,8 +37,9 @@ npm run tauri build
 
 ## GitHub Releases
 
-Pushing a version tag such as `v0.1.1` triggers the GitHub Actions workflow to
-build macOS and Windows installers and publish them as a GitHub Release:
+Pushing to `main` or `master` builds macOS and Windows installers in GitHub
+Actions and stores them as workflow artifacts for seven days. Pushing a version
+tag such as `v0.1.1` also publishes those installers as a GitHub Release:
 
 ```sh
 git tag v0.1.0
@@ -76,6 +77,9 @@ All candidates start unchecked. Cache folders may be recreated, npm cache
 removal can affect offline installs, and Antigravity backups may contain
 recoverable work; review the path, reason, and size before choosing anything.
 Installers are only identified as candidates, not as known-unused files.
+Ollama model cleanup lists models from the local Ollama service. Deleting a
+selected model is permanent and uses Ollama's local API; it does not move the
+model to Trash. Ollama must be running on the same device.
 
 The Space history page records the date/time, item count, and size of successful
 moves to Trash for duplicate and space cleanup. Records are stored locally in
